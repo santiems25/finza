@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { Plus, RefreshCw, TrendingUp, TrendingDown, ChevronDown, ChevronUp, Trash2, DollarSign } from "lucide-react";
+import { Plus, RefreshCw, TrendingUp, TrendingDown, ChevronDown, ChevronUp, Trash2, DollarSign, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import {
 import { InvestmentForm } from "@/components/inversiones/investment-form";
 import { PortfolioChart } from "@/components/inversiones/portfolio-chart";
 import { SellDialog } from "@/components/inversiones/sell-dialog";
+import { EditLotForm } from "@/components/inversiones/edit-lot-form";
 import { DividendsSection } from "@/components/inversiones/dividends-section";
 import { InvestmentAccountCard } from "@/components/inversiones/investment-account-card";
 import {
@@ -92,6 +93,7 @@ export default function InversionesPage() {
   const [transfers, setTransfers]       = useState<AccountTransfer[]>([]);
   const [fxTxs, setFxTxs]               = useState<FxTransaction[]>([]);
   const [mepRate, setMepRate]           = useState<number | null>(null);
+  const [editingLot, setEditingLot]     = useState<Investment | null>(null);
   const { toast } = useToast();
 
   useEffect(() => { fetchMepRate().then(setMepRate); }, []);
@@ -367,6 +369,7 @@ export default function InversionesPage() {
                     position={pos}
                     onSell={() => setSellPosition(pos)}
                     onDelete={handleDelete}
+                    onEdit={setEditingLot}
                   />
                 ))
               )}
@@ -391,6 +394,22 @@ export default function InversionesPage() {
           />
         </div>
       )}
+
+      {/* ── Editar lote ── */}
+      <Dialog open={!!editingLot} onOpenChange={o => { if (!o) setEditingLot(null); }}>
+        <DialogContent className="max-w-sm mx-auto max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar lote — {editingLot?.ticker}</DialogTitle>
+          </DialogHeader>
+          {editingLot && (
+            <EditLotForm
+              lot={editingLot}
+              onSaved={() => { setEditingLot(null); load(); toast({ title: "✅ Lote actualizado" }); }}
+              onCancel={() => setEditingLot(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* ── Sell dialog ── */}
       <Dialog open={!!sellPosition} onOpenChange={open => { if (!open) setSellPosition(null); }}>
@@ -513,11 +532,12 @@ function PortfolioDashboard({
 // ─── PositionCard ─────────────────────────────────────────────────────────────
 
 function PositionCard({
-  position: pos, onSell, onDelete,
+  position: pos, onSell, onDelete, onEdit,
 }: {
   position: Position;
   onSell: () => void;
   onDelete: (id: string) => void;
+  onEdit: (lot: Investment) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const isUp = (pos.unrealizedPnL ?? 0) >= 0;
@@ -613,14 +633,22 @@ function PositionCard({
                 lot={lot}
                 currentPrice={pos.currentPrice}
                 onDelete={() => onDelete(lot.id)}
+                onEdit={() => onEdit(lot)}
               />
             ))}
           </div>
         )}
 
-        {/* Lote único: botón de eliminar */}
+        {/* Lote único: editar / eliminar */}
         {pos.lots.length === 1 && (
           <div className="mt-2 flex justify-end">
+            <Button
+              variant="ghost" size="sm"
+              className="h-6 text-xs text-muted-foreground hover:text-foreground gap-1"
+              onClick={() => onEdit(pos.lots[0])}
+            >
+              <Pencil className="h-3 w-3" /> Editar lote
+            </Button>
             <Button
               variant="ghost" size="sm"
               className="h-6 text-xs text-muted-foreground hover:text-destructive gap-1"
@@ -638,11 +666,12 @@ function PositionCard({
 // ─── LotRow ───────────────────────────────────────────────────────────────────
 
 function LotRow({
-  lot, currentPrice, onDelete,
+  lot, currentPrice, onDelete, onEdit,
 }: {
   lot: Investment;
   currentPrice: number | null;
   onDelete: () => void;
+  onEdit: () => void;
 }) {
   const cost  = lot.buy_price * lot.quantity;
   const value = currentPrice != null ? currentPrice * lot.quantity : null;
@@ -659,6 +688,9 @@ function LotRow({
           </p>
         )}
       </div>
+      <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0" onClick={onEdit} title="Editar lote">
+        <Pencil className="h-3 w-3" />
+      </Button>
       <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive shrink-0" onClick={onDelete}>
         <Trash2 className="h-3 w-3" />
       </Button>

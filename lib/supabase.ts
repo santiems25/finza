@@ -400,6 +400,14 @@ export async function updateInvestmentQuantity(id: string, quantity: number): Pr
   if (error) throw error;
 }
 
+export async function updateInvestment(
+  id: string,
+  values: Pick<Investment, "quantity" | "buy_price" | "buy_date" | "buy_rate">
+): Promise<void> {
+  const { error } = await supabase.from("investments").update(values).eq("id", id);
+  if (error) throw error;
+}
+
 export async function deleteInvestment(id: string) {
   const { error } = await supabase.from("investments").delete().eq("id", id);
   if (error) throw error;

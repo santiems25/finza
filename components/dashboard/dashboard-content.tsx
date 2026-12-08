@@ -447,7 +447,7 @@ export function DashboardContent() {
           {reimbursingExpense && (
             <ReimbursementForm
               expense={reimbursingExpense}
-              accounts={accounts}
+              accounts={accounts.filter(a => a.account_type !== "investment")}
               onSave={handleSaveReimbursement}
               onCancel={() => setReimbursingExpense(null)}
             />
@@ -731,7 +731,6 @@ function ExpenseRow({
 }) {
   const card = cards.find(c => c.id === expense.credit_card_id);
   const { icon, label, bg, text } = getCategoryMeta(expense.category, customCategories);
-  const isCredit = expense.payment_method === "credito";
   const hasReimbursement = !!expense.reimbursed_amount;
   const personal = personalAmount(expense);
   return (
@@ -765,16 +764,14 @@ function ExpenseRow({
       <span className={`text-sm font-semibold shrink-0 ${expense.currency === "USD" ? "text-emerald-500" : ""}`}>
         −{formatCurrency(personal, expense.currency)}
       </span>
-      {isCredit && (
-        <Button
-          variant="ghost" size="icon"
-          className={`h-7 w-7 shrink-0 ${hasReimbursement ? "text-emerald-600" : "text-muted-foreground hover:text-foreground"}`}
-          onClick={() => onReimburse(expense)}
-          title="Registrar reembolso"
-        >
-          <Users className="h-3.5 w-3.5" />
-        </Button>
-      )}
+      <Button
+        variant="ghost" size="icon"
+        className={`h-7 w-7 shrink-0 ${hasReimbursement ? "text-emerald-600" : "text-muted-foreground hover:text-foreground"}`}
+        onClick={() => onReimburse(expense)}
+        title="Registrar reembolso"
+      >
+        <Users className="h-3.5 w-3.5" />
+      </Button>
       <Button
         variant="ghost" size="icon"
         className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0 -mr-1"
